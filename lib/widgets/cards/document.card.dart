@@ -10,6 +10,7 @@ class DocumentCard extends StatefulWidget {
   final VoidCallback? onCopy;
   final bool isTemplate;
   final bool enableSwipe; // New parameter to control swipe functionality
+  final String tag; // New parameter to display the actual tag
 
   const DocumentCard({
     Key? key,
@@ -21,6 +22,7 @@ class DocumentCard extends StatefulWidget {
     this.onCopy,
     this.isTemplate = false,
     this.enableSwipe = true, // Enabled by default for backward compatibility
+    this.tag = '', // Default to Memorandum for backward compatibility
   }) : super(key: key);
 
   @override
@@ -214,7 +216,7 @@ class _DocumentCardState extends State<DocumentCard>
                                       overflow: TextOverflow.ellipsis,
                                     ),
 
-                                    // Badge for document type (Template or Memorandum)
+                                    // Badge for document type (Template or actual tag)
                                     Container(
                                       margin: const EdgeInsets.only(top: 8),
                                       padding: const EdgeInsets.symmetric(
@@ -230,12 +232,14 @@ class _DocumentCardState extends State<DocumentCard>
                                       child: Text(
                                         widget.isTemplate
                                             ? "Template"
-                                            : "Memorandum",
+                                            : widget.tag,
                                         style: const TextStyle(
                                           fontSize: 12,
                                           color: Colors.white,
                                           fontWeight: FontWeight.w500,
                                         ),
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
                                       ),
                                     ),
                                   ],

@@ -1,9 +1,14 @@
 import 'package:eTemplatePad/app/config/colors.config.dart';
 import 'package:eTemplatePad/app/config/images.config.dart';
+//import 'package:eTemplatePad/app/config/tag_types.dart'; // Unused - commented out
 import 'package:eTemplatePad/screens/document/document_viewer.dart';
+import 'package:eTemplatePad/screens/document/document_list.dart';
+import 'package:eTemplatePad/screens/home/home.controller.dart';
+import 'package:eTemplatePad/shared/models/document.model.dart';
 import 'package:eTemplatePad/widgets/cards/document.card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 
 class HomeContent extends StatefulWidget {
@@ -15,8 +20,17 @@ class HomeContent extends StatefulWidget {
 
 class _HomeContentState extends State<HomeContent> {
   final TextEditingController _searchController = TextEditingController();
-  String _selectedFilter = '';
+  final HomeController _homeController = Get.put(HomeController());
   bool _isFilterExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Add listener to the search controller
+    _searchController.addListener(() {
+      _homeController.setSearchQuery(_searchController.text);
+    });
+  }
 
   @override
   void dispose() {
@@ -96,72 +110,35 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
-  // Sample document data for demonstration
-  final List<Map<String, dynamic>> _allDocuments = [
-    {
-      'title': 'Sample Documents 1',
-      'description': 'Sample Description limit 30 letters',
-      'icon': ImagesConfig.dict_logo,
-      'isTemplate': true,
-      'category': 'Template',
-    },
-    {
-      'title': 'Project Proposal',
-      'description': 'Final draft for the client meeting',
-      'icon': ImagesConfig.dict_circle_logo,
-      'isTemplate': false,
-      'category': 'Memorandum',
-    },
-    {
-      'title': 'Meeting Notes Template',
-      'description': 'Standard format for team meetings',
-      'isTemplate': true,
-      'category': 'Template',
-    },
-    {
-      'title': 'Invoice Template',
-      'description': 'Professional invoice with calculations',
-      'isTemplate': true,
-      'category': 'Template',
-    },
-    {
-      'title': 'Budget Analysis 2025',
-      'description': 'Shared by John Smith on Aug 10',
-      'isTemplate': false,
-      'category': 'Memorandum',
-    },
-  ];
+  // No need for local data anymore - using controller data
 
-  // Filtered documents based on search and filter
-  List<Map<String, dynamic>> get _filteredDocuments {
-    return _allDocuments.where((doc) {
-      // Apply text search
-      final searchMatch =
-          _searchController.text.isEmpty ||
-          doc['title'].toLowerCase().contains(
-            _searchController.text.toLowerCase(),
-          ) ||
-          doc['description'].toLowerCase().contains(
-            _searchController.text.toLowerCase(),
-          );
-
-      // Apply category filter
-      final filterMatch =
-          _selectedFilter.isEmpty || doc['category'] == _selectedFilter;
-
-      return searchMatch && filterMatch;
-    }).toList();
-  }
+  // Filtered documents based on search and filter - Now using the controller
+  // The HomeController handles filtering based on search query and filter
 
   Widget _buildHomeBody() {
-    final filteredDocs = _filteredDocuments;
-    final recentDocs = _allDocuments
-        .take(4)
-        .toList(); // Always show recent docs (unfiltered)
-    final searchResults = filteredDocs;
+    // Using the controller's reactive data directly
 
-    return SingleChildScrollView(
-      child: Padding(
+    return RefreshIndicator(
+      onRefresh: () async {
+        // Trigger data refresh in the controller
+        await _homeController.fetchDocuments();
+        // Show a snackbar to indicate refresh is complete
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Documents refreshed'),
+            duration: Duration(seconds: 1),
+          ),
+        );
+      },
+      color: ColorsConfig.primary, // Customize the refresh indicator color
+      displacement: 40.0, // Distance from the top
+      edgeOffset: 0.0, // Offset from the edge
+      backgroundColor: Colors.white,
+      strokeWidth: 3.0, // Thickness of the refresh indicator
+      triggerMode:
+          RefreshIndicatorTriggerMode.onEdge, // Trigger only when at the edge
+      child: SingleChildScrollView(
+        physics: AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(14.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,68 +148,155 @@ class _HomeContentState extends State<HomeContent> {
             const SizedBox(height: 24),
 
             // Recent Documents Section with horizontal list
-            _buildSectionHeader('Recent Documents', onViewAll: () {}),
+            _buildSectionHeader(
+              'Recent Documents',
+              onViewAll: () {
+                // Navigate to a list of all recent documents
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => DocumentListScreen(
+                      title: 'Recent Documents',
+                      category: 'Recent',
+                      documents: _homeController.recentDocuments,
+                    ),
+                  ),
+                );
+              },
+            ),
 
             // Horizontal scrolling list for Recent Documents
-            Container(
-              height: 170, // Adjusted height for standard document card
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: recentDocs.length,
-                itemBuilder: (context, index) {
-                  final doc = recentDocs[index];
-                  return Container(
-                    width: 280, // Width for standard document card
-                    margin: EdgeInsets.only(right: 12),
-                    child: DocumentCard(
-                      title: doc['title'],
-                      description: doc['description'],
-                      documentIcon: doc['icon'],
-                      isTemplate: doc['isTemplate'] ?? false,
-                      enableSwipe:
-                          false, // Disable swipe functionality in horizontal scroll
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DocumentViewer(
-                              title: doc['title'],
-                              description: doc['description'],
-                              documentUrl:
-                                  'https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                            ),
+            Obx(() {
+              if (_homeController.recentDocuments.isEmpty) {
+                // Special horizontal empty state for recent documents
+                return Container(
+                  height: 170,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey[300]!),
+                  ),
+                  margin: EdgeInsets.symmetric(vertical: 10),
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.history_outlined,
+                          size: 36,
+                          color: Colors.grey[500],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'No recent documents',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey[600],
                           ),
-                        );
-                      },
-                      onShare: () {
-                        Share.share(
-                          'Check out this document: https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                          subject: doc['title'],
-                        );
-                      },
-                      onCopy: () {
-                        Clipboard.setData(
-                          ClipboardData(
-                            text:
-                                'https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Recently viewed documents will appear here',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[500],
                           ),
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Document link copied to clipboard'),
-                          ),
-                        );
-                      },
+                        ),
+                      ],
                     ),
-                  );
-                },
-              ),
-            ),
+                  ),
+                );
+              }
+
+              return Container(
+                height: 170, // Adjusted height for standard document card
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _homeController.recentDocuments.length,
+                  itemBuilder: (context, index) {
+                    final doc = _homeController.recentDocuments[index];
+                    // Determine if it's a template based on tags
+                    final isTemplate = doc.tags.contains('Template');
+
+                    // Get icon based on document type
+                    String? documentIcon;
+                    if (doc.tags.contains('Template')) {
+                      documentIcon = ImagesConfig.dict_logo;
+                    } else if (doc.tags.contains('Memorandum')) {
+                      documentIcon = ImagesConfig.dict_circle_logo;
+                    }
+
+                    return Container(
+                      width: 280, // Width for standard document card
+                      margin: EdgeInsets.only(right: 12),
+                      child: DocumentCard(
+                        title: doc.title,
+                        description: doc.description,
+                        documentIcon: documentIcon,
+                        isTemplate: isTemplate,
+                        tag: isTemplate
+                            ? 'Template'
+                            : doc.tags.isNotEmpty
+                            ? doc.tags.first
+                            : 'Document',
+                        enableSwipe:
+                            false, // Disable swipe functionality in horizontal scroll
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => DocumentViewer(
+                                title: doc.title,
+                                description: doc.description,
+                                documentUrl: doc.url,
+                              ),
+                            ),
+                          );
+                        },
+                        onShare: () {
+                          Share.share(
+                            'Check out this document: ${doc.url}',
+                            subject: doc.title,
+                          );
+                        },
+                        onCopy: () {
+                          Clipboard.setData(ClipboardData(text: doc.url));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Document link copied to clipboard',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              );
+            }),
 
             const SizedBox(height: 24),
 
+            // Show loading indicator when data is being fetched
+            Obx(() {
+              if (_homeController.isLoading.value) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20.0),
+                    child: CircularProgressIndicator(
+                      color: ColorsConfig.primary,
+                    ),
+                  ),
+                );
+              }
+              return SizedBox.shrink();
+            }),
+
             // Show search results section title if searching
-            if (_searchController.text.isNotEmpty || _selectedFilter.isNotEmpty)
+            if (_searchController.text.isNotEmpty ||
+                _homeController.selectedFilter.isNotEmpty)
               Text(
                 'Search Results',
                 style: TextStyle(
@@ -244,155 +308,305 @@ class _HomeContentState extends State<HomeContent> {
             // Show default sections if not searching
             else ...[
               // Templates Section
-              _buildSectionHeader('Templates', onViewAll: () {}),
+              _buildSectionHeader(
+                'Templates',
+                onViewAll: () {
+                  // Get all templates
+                  final templateDocs = _homeController.allDocuments
+                      .where((doc) => doc.tags.contains('Template'))
+                      .toList();
+
+                  // Navigate to templates list
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => DocumentListScreen(
+                        title: 'All Templates',
+                        category: 'Template',
+                        documents: templateDocs,
+                      ),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 8),
 
               // Show template documents
-              ...filteredDocs
-                  .where((doc) => doc['isTemplate'] == true)
-                  .map(
-                    (doc) => DocumentCard(
-                      title: doc['title'],
-                      description: doc['description'],
-                      documentIcon: doc['icon'],
-                      isTemplate: true,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DocumentViewer(
-                              title: doc['title'],
-                              description: doc['description'],
-                              documentUrl:
-                                  'https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                            ),
-                          ),
-                        );
-                      },
-                      onShare: () {
-                        Share.share(
-                          'Check out this template: https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                          subject: doc['title'],
-                        );
-                      },
-                      onCopy: () {
-                        Clipboard.setData(
-                          ClipboardData(
-                            text:
-                                'https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                          ),
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Template link copied to clipboard'),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+              Obx(() {
+                final templateDocs = _homeController.filteredDocuments
+                    .where((doc) => doc.tags.contains('Template'))
+                    .toList();
+
+                if (templateDocs.isEmpty) {
+                  return _buildEmptyState('Template');
+                }
+
+                return Column(
+                  children: templateDocs
+                      .map(
+                        (doc) => DocumentCard(
+                          title: doc.title,
+                          description: doc.description,
+                          documentIcon: ImagesConfig.dict_logo, // Template icon
+                          isTemplate: true,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => DocumentViewer(
+                                  title: doc.title,
+                                  description: doc.description,
+                                  documentUrl: doc.url,
+                                ),
+                              ),
+                            );
+                          },
+                          onShare: () {
+                            Share.share(
+                              'Check out this template: ${doc.url}',
+                              subject: doc.title,
+                            );
+                          },
+                          onCopy: () {
+                            Clipboard.setData(ClipboardData(text: doc.url));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Template link copied to clipboard',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      )
+                      .toList(),
+                );
+              }),
 
               const SizedBox(height: 24),
 
-              // Memorandums Section
-              _buildSectionHeader('Memorandums', onViewAll: () {}),
+              // Region Office Order Section
+              _buildSectionHeader(
+                'Region Office Orders',
+                onViewAll: () {
+                  // Get all region office orders
+                  final regionOrderDocs = _homeController.allDocuments
+                      .where((doc) => doc.tags.contains('Region Office Order'))
+                      .toList();
+
+                  // Navigate to region orders list
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => DocumentListScreen(
+                        title: 'All Region Office Orders',
+                        category: 'Region Office Order',
+                        documents: regionOrderDocs,
+                      ),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 8),
 
-              // Show memorandum documents
-              ...filteredDocs
-                  .where((doc) => doc['category'] == 'Memorandum')
-                  .map(
-                    (doc) => DocumentCard(
-                      title: doc['title'],
-                      description: doc['description'],
-                      documentIcon: doc['icon'],
-                      isTemplate: false,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DocumentViewer(
-                              title: doc['title'],
-                              description: doc['description'],
-                              documentUrl:
-                                  'https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                            ),
-                          ),
-                        );
-                      },
-                      onShare: () {
-                        Share.share(
-                          'Check out this memorandum: https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                          subject: doc['title'],
-                        );
-                      },
-                      onCopy: () {
-                        Clipboard.setData(
-                          ClipboardData(
-                            text:
-                                'https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                          ),
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Memorandum link copied to clipboard',
-                            ),
-                          ),
-                        );
-                      },
+              // Show Region Office Order documents
+              Obx(() {
+                final regionOrderDocs = _homeController.filteredDocuments
+                    .where((doc) => doc.tags.contains('Region Office Order'))
+                    .toList();
+
+                if (regionOrderDocs.isEmpty) {
+                  return _buildEmptyState('Region Office Order');
+                }
+
+                return Column(
+                  children: regionOrderDocs
+                      .map(
+                        (doc) => DocumentCard(
+                          title: doc.title,
+                          description: doc.description,
+                          documentIcon: ImagesConfig.dict_circle_logo,
+                          isTemplate: false,
+                          tag: 'Region Office Order',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => DocumentViewer(
+                                  title: doc.title,
+                                  description: doc.description,
+                                  documentUrl: doc.url,
+                                ),
+                              ),
+                            );
+                          },
+                          onShare: () {
+                            Share.share(
+                              'Check out this order: ${doc.url}',
+                              subject: doc.title,
+                            );
+                          },
+                          onCopy: () {
+                            Clipboard.setData(ClipboardData(text: doc.url));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Document link copied to clipboard',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      )
+                      .toList(),
+                );
+              }),
+
+              const SizedBox(height: 24),
+
+              // Central Office Order Section
+              _buildSectionHeader(
+                'Central Office Orders',
+                onViewAll: () {
+                  // Get all central office orders
+                  final centralOrderDocs = _homeController.allDocuments
+                      .where((doc) => doc.tags.contains('Central Office Order'))
+                      .toList();
+
+                  // Navigate to central orders list
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => DocumentListScreen(
+                        title: 'All Central Office Orders',
+                        category: 'Central Office Order',
+                        documents: centralOrderDocs,
+                      ),
                     ),
-                  ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+
+              // Show Central Office Order documents
+              Obx(() {
+                final centralOrderDocs = _homeController.filteredDocuments
+                    .where((doc) => doc.tags.contains('Central Office Order'))
+                    .toList();
+
+                if (centralOrderDocs.isEmpty) {
+                  return _buildEmptyState('Central Office Order');
+                }
+
+                return Column(
+                  children: centralOrderDocs
+                      .map(
+                        (doc) => DocumentCard(
+                          title: doc.title,
+                          description: doc.description,
+                          documentIcon: ImagesConfig.dict_circle_logo,
+                          isTemplate: false,
+                          tag: 'Central Office Order',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => DocumentViewer(
+                                  title: doc.title,
+                                  description: doc.description,
+                                  documentUrl: doc.url,
+                                ),
+                              ),
+                            );
+                          },
+                          onShare: () {
+                            Share.share(
+                              'Check out this order: ${doc.url}',
+                              subject: doc.title,
+                            );
+                          },
+                          onCopy: () {
+                            Clipboard.setData(ClipboardData(text: doc.url));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Document link copied to clipboard',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      )
+                      .toList(),
+                );
+              }),
             ],
 
             const SizedBox(height: 8),
 
             // Show filtered results when searching
             if (_searchController.text.isNotEmpty ||
-                _selectedFilter.isNotEmpty) ...[
-              if (searchResults.isNotEmpty)
-                ...searchResults.map(
-                  (doc) => DocumentCard(
-                    title: doc['title'],
-                    description: doc['description'],
-                    documentIcon: doc['icon'],
-                    isTemplate: doc['isTemplate'] ?? false,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => DocumentViewer(
-                            title: doc['title'],
-                            description: doc['description'],
-                            documentUrl:
-                                'https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                          ),
-                        ),
+                _homeController.selectedFilter.isNotEmpty)
+              Obx(() {
+                if (_homeController.filteredDocuments.isNotEmpty) {
+                  return Column(
+                    children: _homeController.filteredDocuments.map((doc) {
+                      // Determine if it's a template based on tags
+                      final isTemplate = doc.tags.contains('Template');
+
+                      // Get icon based on document type
+                      String? documentIcon;
+                      if (doc.tags.contains('Template')) {
+                        documentIcon = ImagesConfig.dict_logo;
+                      } else if (doc.tags.contains('Memorandum')) {
+                        documentIcon = ImagesConfig.dict_circle_logo;
+                      }
+
+                      return DocumentCard(
+                        title: doc.title,
+                        description: doc.description,
+                        documentIcon: documentIcon,
+                        isTemplate: isTemplate,
+                        tag: isTemplate
+                            ? 'Template'
+                            : doc.tags.isNotEmpty
+                            ? doc.tags.first
+                            : 'Document',
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => DocumentViewer(
+                                title: doc.title,
+                                description: doc.description,
+                                documentUrl: doc.url,
+                              ),
+                            ),
+                          );
+                        },
+                        onShare: () {
+                          Share.share(
+                            'Check out this document: ${doc.url}',
+                            subject: doc.title,
+                          );
+                        },
+                        onCopy: () {
+                          Clipboard.setData(ClipboardData(text: doc.url));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Document link copied to clipboard',
+                              ),
+                            ),
+                          );
+                        },
                       );
-                    },
-                    onShare: () {
-                      Share.share(
-                        'Check out this document: https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                        subject: doc['title'],
-                      );
-                    },
-                    onCopy: () {
-                      Clipboard.setData(
-                        ClipboardData(
-                          text:
-                              'https://docs.google.com/spreadsheets/d/1_RVEkRBH5YavOcPo_NDcPpO-Mzmc3IaH/edit?gid=244896738#gid=244896738',
-                        ),
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Document link copied to clipboard'),
-                        ),
-                      );
-                    },
-                  ),
-                )
-              else
-                _buildNoResultsMessage(),
-            ],
+                    }).toList(),
+                  );
+                } else {
+                  return _buildNoResultsMessage();
+                }
+              }),
           ],
         ),
       ),
@@ -488,51 +702,55 @@ class _HomeContentState extends State<HomeContent> {
                   _isFilterExpanded = !_isFilterExpanded;
                 });
               },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: _selectedFilter.isEmpty
-                      ? Colors.white
-                      : ColorsConfig.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.grey.withOpacity(0.3)),
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      _selectedFilter.isEmpty
-                          ? 'Select filter'
-                          : _selectedFilter,
-                      style: TextStyle(
-                        color: _selectedFilter.isEmpty
+              child: Obx(
+                () => Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _homeController.selectedFilter.isEmpty
+                        ? Colors.white
+                        : ColorsConfig.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        _homeController.selectedFilter.isEmpty
+                            ? 'Select filter'
+                            : _homeController.selectedFilter.value,
+                        style: TextStyle(
+                          color: _homeController.selectedFilter.isEmpty
+                              ? Colors.grey[600]
+                              : ColorsConfig.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        _isFilterExpanded
+                            ? Icons.arrow_drop_up
+                            : Icons.arrow_drop_down,
+                        color: _homeController.selectedFilter.isEmpty
                             ? Colors.grey[600]
                             : ColorsConfig.primary,
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      _isFilterExpanded
-                          ? Icons.arrow_drop_up
-                          : Icons.arrow_drop_down,
-                      color: _selectedFilter.isEmpty
-                          ? Colors.grey[600]
-                          : ColorsConfig.primary,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
 
             // Clear filter button if filter is selected
-            if (_selectedFilter.isNotEmpty)
-              IconButton(
-                icon: Icon(Icons.clear, color: Colors.grey[600], size: 18),
-                onPressed: () {
-                  setState(() {
-                    _selectedFilter = '';
-                  });
-                },
-              ),
+            Obx(() {
+              if (_homeController.selectedFilter.isNotEmpty) {
+                return IconButton(
+                  icon: Icon(Icons.clear, color: Colors.grey[600], size: 18),
+                  onPressed: () {
+                    _homeController.clearFilter();
+                  },
+                );
+              }
+              return SizedBox.shrink();
+            }),
           ],
         ),
 
@@ -555,7 +773,9 @@ class _HomeContentState extends State<HomeContent> {
               children: [
                 _buildFilterOption('Template'),
                 Divider(height: 1, color: Colors.grey.withOpacity(0.3)),
-                _buildFilterOption('Memorandum'),
+                _buildFilterOption('Region Office Order'),
+                Divider(height: 1, color: Colors.grey.withOpacity(0.3)),
+                _buildFilterOption('Central Office Order'),
               ],
             ),
           ),
@@ -564,30 +784,32 @@ class _HomeContentState extends State<HomeContent> {
   }
 
   Widget _buildFilterOption(String optionName) {
-    bool isSelected = _selectedFilter == optionName;
+    return Obx(() {
+      bool isSelected = _homeController.selectedFilter.value == optionName;
 
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedFilter = optionName;
-          _isFilterExpanded = false;
-        });
-      },
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        color: isSelected
-            ? ColorsConfig.primary.withOpacity(0.1)
-            : Colors.transparent,
-        child: Text(
-          optionName,
-          style: TextStyle(
-            color: isSelected ? ColorsConfig.primary : Colors.black87,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+      return InkWell(
+        onTap: () {
+          _homeController.setFilter(optionName);
+          setState(() {
+            _isFilterExpanded = false;
+          });
+        },
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          color: isSelected
+              ? ColorsConfig.primary.withOpacity(0.1)
+              : Colors.transparent,
+          child: Text(
+            optionName,
+            style: TextStyle(
+              color: isSelected ? ColorsConfig.primary : Colors.black87,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   Widget _buildNoResultsMessage() {
@@ -612,6 +834,67 @@ class _HomeContentState extends State<HomeContent> {
             style: TextStyle(fontSize: 14, color: Colors.grey[500]),
           ),
         ],
+      ),
+    );
+  }
+
+  // Empty state widget for document categories
+  Widget _buildEmptyState(String type) {
+    // Select icon and messages based on document type
+    IconData icon;
+    String message;
+    String suggestion;
+
+    switch (type) {
+      case 'Template':
+        icon = Icons.article_outlined;
+        message = 'No templates available';
+        suggestion = 'New templates will appear here';
+        break;
+      case 'Region Office Order':
+        icon = Icons.gavel_outlined;
+        message = 'No region office orders';
+        suggestion = 'Check back later for updates';
+        break;
+      case 'Central Office Order':
+        icon = Icons.policy_outlined;
+        message = 'No central office orders';
+        suggestion = 'New orders will appear here';
+        break;
+      default:
+        icon = Icons.description_outlined;
+        message = 'No documents available';
+        suggestion = 'Check back later for updates';
+    }
+
+    return Center(
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 15, horizontal: 20),
+        margin: EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: Colors.grey[100],
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey[300]!),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 36, color: Colors.grey[500]),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey[600],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              suggestion,
+              style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+            ),
+          ],
+        ),
       ),
     );
   }

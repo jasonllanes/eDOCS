@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:developer' as developer;
+import 'package:eTemplatePad/app/config/bindings.dart';
 import 'package:eTemplatePad/app/config/colors.config.dart';
 import 'package:eTemplatePad/screens/auth/login/login.dart';
+import 'package:eTemplatePad/screens/auth/signup/signup.dart';
 import 'package:eTemplatePad/screens/home/home.dart';
 import 'package:eTemplatePad/screens/splash/splash.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -18,7 +21,10 @@ void main() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
-      
+
+      // Load environment variables from .env file
+      await dotenv.load(fileName: ".env");
+
       developer.log('App initialization started');
 
       // We're deferring WebView initialization until it's needed
@@ -42,6 +48,7 @@ class MyApp extends StatelessWidget {
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
       initialRoute: '/',
+      initialBinding: AppBindings(),
       theme: ThemeData(
         fontFamily: 'Raleway',
         textTheme: GoogleFonts.ralewayTextTheme(),
@@ -70,6 +77,7 @@ class MyApp extends StatelessWidget {
         '/': (context) => const SplashScreen(),
         '/home': (context) => const Home(),
         '/login': (context) => LogIn(),
+        '/signup': (context) => const SignUp(),
       },
     );
   }

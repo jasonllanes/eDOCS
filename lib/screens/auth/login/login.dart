@@ -1,8 +1,8 @@
 import 'package:eTemplatePad/app/config/images.config.dart';
+import 'package:eTemplatePad/shared/controllers/auth.controller.dart';
 import 'package:eTemplatePad/widgets/form/form_input.dart';
 import 'package:flutter/material.dart';
 import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/screens/home/home.dart';
 import 'package:get/get.dart';
 
 class LogIn extends StatefulWidget {
@@ -20,6 +20,9 @@ class _LogInState extends State<LogIn> {
   bool isLoading = false;
   bool hidePassword = true;
 
+  // Get the auth controller
+  final AuthController _authController = Get.find<AuthController>();
+
   @override
   void dispose() {
     emailController.dispose();
@@ -34,26 +37,46 @@ class _LogInState extends State<LogIn> {
   }
 
   void navigateToHome() async {
-    // Skip validation for now to simplify the process
+    // Validate form
+    if (!formKey.currentState!.validate()) {
+      return;
+    }
+
     setState(() {
       isLoading = true;
     });
 
-    // Simulate loading for a brief moment
-    await Future.delayed(Duration(milliseconds: 500));
-
-    setState(() {
-      isLoading = false;
-    });
-
     try {
-      // Direct navigation to Home screen
-      print('Login: Navigating to home screen');
-      Get.offAll(() => Home());
+      final success = await _authController.login(
+        emailController.text,
+        passwordController.text,
+      );
+
+      if (success) {
+        // Navigate to Home screen
+        Get.offAllNamed('/home');
+      } else {
+        // Show error message
+        Get.snackbar(
+          'Login Failed',
+          _authController.error.value,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+      }
     } catch (e) {
-      print('Error navigating to home: $e');
-      // Fallback to named route
-      Get.offAllNamed('/home');
+      Get.snackbar(
+        'Error',
+        e.toString(),
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    } finally {
+      setState(() {
+        isLoading = false;
+      });
     }
   }
 
@@ -191,21 +214,38 @@ class _LogInState extends State<LogIn> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: GestureDetector(
-                              onTap: showForgotPasswordMessage,
-                              child: Text(
-                                'Forgot Password?',
-                                style: TextStyle(
-                                  fontSize: 8,
-                                  color: ColorsConfig.darkBlue,
-                                  fontWeight: FontWeight.bold,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                GestureDetector(
+                                  onTap: showForgotPasswordMessage,
+                                  child: Text(
+                                    'Forgot Password?',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: ColorsConfig.darkBlue,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                SizedBox(height: 10),
+                                // GestureDetector(
+                                //   onTap: () => Get.toNamed('/signup'),
+                                //   child: Text(
+                                //     'Don\'t have an account? Sign Up',
+                                //     style: TextStyle(
+                                //       fontSize: 10,
+                                //       color: ColorsConfig.darkBlue,
+                                //       fontWeight: FontWeight.bold,
+                                //     ),
+                                //   ),
+                                // ),
+                              ],
                             ),
                           ),
                           SizedBox(
                             width: 100,
-                            height: 30,
+                            height: 40,
                             child: FilledButton(
                               onPressed: isLoading ? null : navigateToHome,
                               style: FilledButton.styleFrom(
@@ -224,9 +264,9 @@ class _LogInState extends State<LogIn> {
                                       ),
                                     )
                                   : Text(
-                                      'Login',
+                                      'Log In',
                                       style: TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -235,8 +275,6 @@ class _LogInState extends State<LogIn> {
                           SizedBox(width: 10),
                         ],
                       ),
-
-                      // Sign up link removed
                     ],
                   ),
                 ),

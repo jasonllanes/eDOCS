@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:eTemplatePad/app/config/colors.config.dart';
+import 'package:eTemplatePad/app/config/tag_types.dart';
+import 'package:eTemplatePad/screens/home/home.controller.dart';
+import 'package:eTemplatePad/screens/upload/upload.controller.dart';
+import 'package:get/get.dart';
 
 class Upload extends StatefulWidget {
   const Upload({super.key});
@@ -13,13 +17,17 @@ class _UploadState extends State<Upload> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _urlController = TextEditingController();
-  String _selectedTag = 'Template';
+
+  // Using GetX controller
+  final UploadController _uploadController = Get.put(UploadController());
+  final _customTagController = TextEditingController();
 
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
     _urlController.dispose();
+    _customTagController.dispose();
     super.dispose();
   }
 
@@ -134,6 +142,8 @@ class _UploadState extends State<Upload> {
 
                 _buildSectionTitle('Tags'),
                 _buildTagSelector(),
+                SizedBox(height: 10),
+                _buildSelectedTagsChips(),
                 SizedBox(height: 40),
 
                 _buildUploadButton(),
@@ -184,45 +194,111 @@ class _UploadState extends State<Upload> {
   }
 
   Widget _buildTagSelector() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(12),
-      ),
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          _buildTagOption('Template'),
-          SizedBox(width: 16),
-          _buildTagOption('Memorandum'),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.grey[100],
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Obx(
+                  () => DropdownButton<String>(
+                    isExpanded: true,
+                    underline: SizedBox(), // Remove underline
+                    value: _uploadController.selectedTag.value,
+                    items: _uploadController.availableTags.map((String tag) {
+                      return DropdownMenuItem<String>(
+                        value: tag,
+                        child: Text(tag),
+                      );
+                    }).toList(),
+                    onChanged: (String? newValue) {
+                      if (newValue != null) {
+                        _uploadController.setSelectedTag(newValue);
+                      }
+                    },
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.add_circle, color: ColorsConfig.darkBlue),
+                onPressed: () {
+                  _showAddCustomTagDialog();
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildTagOption(String tag) {
-    final bool isSelected = _selectedTag == tag;
+  // Display the selected tags as chips
+  Widget _buildSelectedTagsChips() {
+    return Obx(() {
+      if (_uploadController.selectedTags.isEmpty) {
+        return Padding(
+          padding: const EdgeInsets.only(top: 8.0),
+          child: Text('No tags selected', style: TextStyle(color: Colors.grey)),
+        );
+      }
 
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedTag = tag;
-        });
-      },
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? ColorsConfig.darkBlue : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          tag,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.black87,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+      return Wrap(
+        spacing: 8.0,
+        runSpacing: 4.0,
+        children: _uploadController.selectedTags.map((tag) {
+          return Chip(
+            label: Text(tag),
+            deleteIcon: Icon(Icons.close, size: 16),
+            onDeleted: () {
+              _uploadController.removeTag(tag);
+            },
+            backgroundColor: Colors.grey[200],
+            labelStyle: TextStyle(color: ColorsConfig.darkBlue),
+          );
+        }).toList(),
+      );
+    });
+  }
+
+  // Show dialog to add a custom tag
+  void _showAddCustomTagDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text('Add Custom Tag'),
+          content: TextField(
+            controller: _customTagController,
+            decoration: InputDecoration(
+              hintText: 'Enter a custom tag',
+              border: OutlineInputBorder(),
+            ),
           ),
-        ),
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('CANCEL'),
+            ),
+            TextButton(
+              onPressed: () {
+                if (_customTagController.text.isNotEmpty) {
+                  _uploadController.setSelectedTag(_customTagController.text);
+                  _customTagController.clear();
+                  Navigator.of(context).pop();
+                }
+              },
+              child: Text('ADD'),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -255,23 +331,52 @@ class _UploadState extends State<Upload> {
     );
   }
 
-  void _handleUpload() {
-    // Here you would implement the logic to upload/save the document
+  void _handleUpload() async {
+    if (_uploadController.selectedTags.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Please select at least one tag'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Document uploaded successfully'),
-        backgroundColor: Colors.green,
-      ),
+    // Use the controller to upload the document
+    final success = await _uploadController.uploadDocument(
+      title: _titleController.text,
+      url: _urlController.text,
+      description: _descriptionController.text,
     );
 
-    // Clear the form
-    _titleController.clear();
-    _descriptionController.clear();
-    _urlController.clear();
-    setState(() {
-      _selectedTag = 'Template';
-    });
+    if (success) {
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Document uploaded successfully'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      // Clear the form
+      _titleController.clear();
+      _descriptionController.clear();
+      _urlController.clear();
+      _uploadController.selectedTags.clear();
+      _uploadController.setSelectedTag('Template');
+
+      // Refresh home screen documents
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().fetchDocuments();
+      }
+    } else {
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: ${_uploadController.error.value}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }
