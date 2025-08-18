@@ -1,12 +1,12 @@
-import 'package:eTemplatePad/app/config/colors.config.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:persistent_bottom_nav_bar/persistent_bottom_nav_bar.dart';
-import 'package:eTemplatePad/screens/upload/upload.dart';
-import 'package:eTemplatePad/screens/history/history.dart';
-import 'package:eTemplatePad/screens/profile/profile.dart';
-import 'package:eTemplatePad/screens/home/home_content.dart';
-import 'package:eTemplatePad/screens/home/home.controller.dart';
+import 'package:eDOCS/screens/upload/upload.dart';
+import 'package:eDOCS/screens/history/history.dart';
+import 'package:eDOCS/screens/profile/profile.dart';
+import 'package:eDOCS/screens/home/home_content.dart';
+import 'package:eDOCS/screens/home/home.controller.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -94,3 +94,4 @@ class _HomeState extends State<Home> {
     );
   }
 }
+

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/app/config/images.config.dart';
-import 'package:eTemplatePad/screens/document/document_viewer.dart';
-import 'package:eTemplatePad/screens/history/history.controller.dart';
-import 'package:eTemplatePad/screens/home/home.controller.dart';
-import 'package:eTemplatePad/shared/models/document.model.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
+import 'package:eDOCS/app/config/images.config.dart';
+import 'package:eDOCS/screens/document/document_viewer.dart';
+import 'package:eDOCS/screens/history/history.controller.dart';
+import 'package:eDOCS/screens/home/home.controller.dart';
+import 'package:eDOCS/shared/models/document.model.dart';
 
 // Activity types for history entries
 enum ActivityType { viewed, created, edited }
@@ -474,3 +474,4 @@ class _HistoryState extends State<History> {
     );
   }
 }
+

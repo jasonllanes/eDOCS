@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:eTemplatePad/screens/auth/login/login.dart';
+import 'package:eDOCS/screens/auth/login/login.dart';
 
 class SplashController extends GetxController {
   @override
@@ -29,3 +29,4 @@ class SplashController extends GetxController {
     }
   }
 }
+

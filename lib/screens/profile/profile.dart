@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/screens/profile/profile.controller.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
+import 'package:eDOCS/screens/profile/profile.controller.dart';
 
 class Profile extends StatefulWidget {
   const Profile({super.key});
@@ -215,3 +215,4 @@ class _ProfileState extends State<Profile> {
     );
   }
 }
+

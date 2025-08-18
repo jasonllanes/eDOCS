@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:eTemplatePad/app/config/images.config.dart';
-import 'package:eTemplatePad/widgets/cards/document.card.dart';
+import 'package:eDOCS/app/config/images.config.dart';
+import 'package:eDOCS/widgets/cards/document.card.dart';
 
 class DocumentCardExample extends StatelessWidget {
   const DocumentCardExample({Key? key}) : super(key: key);
@@ -57,3 +57,4 @@ class DocumentCardExample extends StatelessWidget {
     );
   }
 }
+

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/screens/splash/splash_controller.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
+import 'package:eDOCS/screens/splash/splash_controller.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -171,3 +171,4 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 }
+

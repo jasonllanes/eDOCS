@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:eTemplatePad/app/config/colors.config.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
 
 class DocumentCard extends StatefulWidget {
   final String title;
@@ -309,3 +309,4 @@ class TrianglePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+

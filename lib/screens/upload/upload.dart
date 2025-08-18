@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/app/config/tag_types.dart';
-import 'package:eTemplatePad/screens/home/home.controller.dart';
-import 'package:eTemplatePad/screens/upload/upload.controller.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
+import 'package:eDOCS/app/config/tag_types.dart';
+import 'package:eDOCS/screens/home/home.controller.dart';
+import 'package:eDOCS/screens/upload/upload.controller.dart';
 import 'package:get/get.dart';
 
 class Upload extends StatefulWidget {
@@ -380,3 +380,4 @@ class _UploadState extends State<Upload> {
     }
   }
 }
+

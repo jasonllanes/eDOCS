@@ -1,5 +1,5 @@
-name: eTemplatePad
-description: "A new Flutter project."
+name: eDOCS
+description: "A document management application."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
@@ -59,6 +59,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -86,11 +87,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/Raleway-Bold.ttf
           weight: 700
-# flutter_launcher_icons:
-#   android: true
-#   ios: true
-#   image_path: assets/icons/dict-logo.png
-
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icons/dict-logo.png
 # An image asset can refer to one or more resolution-specific "variants", see
 # https://flutter.dev/to/resolution-aware-images
 

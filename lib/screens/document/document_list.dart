@@ -1,8 +1,8 @@
-import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/app/config/images.config.dart';
-import 'package:eTemplatePad/screens/document/document_viewer.dart';
-import 'package:eTemplatePad/shared/models/document.model.dart';
-import 'package:eTemplatePad/widgets/cards/document.card.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
+import 'package:eDOCS/app/config/images.config.dart';
+import 'package:eDOCS/screens/document/document_viewer.dart';
+import 'package:eDOCS/shared/models/document.model.dart';
+import 'package:eDOCS/widgets/cards/document.card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -168,3 +168,4 @@ class DocumentListScreen extends StatelessWidget {
     );
   }
 }
+

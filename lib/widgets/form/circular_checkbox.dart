@@ -1,4 +1,4 @@
-import 'package:eTemplatePad/app/config/colors.config.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
 import 'package:flutter/material.dart';
 
 class CircularCheckbox extends StatelessWidget {

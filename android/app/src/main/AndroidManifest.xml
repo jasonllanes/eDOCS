@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for making network requests -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="edocs"
+        android:label="eDOCS"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,11 +1,11 @@
-import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/app/config/images.config.dart';
-//import 'package:eTemplatePad/app/config/tag_types.dart'; // Unused - commented out
-import 'package:eTemplatePad/screens/document/document_viewer.dart';
-import 'package:eTemplatePad/screens/document/document_list.dart';
-import 'package:eTemplatePad/screens/home/home.controller.dart';
-import 'package:eTemplatePad/shared/models/document.model.dart';
-import 'package:eTemplatePad/widgets/cards/document.card.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
+import 'package:eDOCS/app/config/images.config.dart';
+//import 'package:eDOCS/app/config/tag_types.dart'; // Unused - commented out
+import 'package:eDOCS/screens/document/document_viewer.dart';
+import 'package:eDOCS/screens/document/document_list.dart';
+import 'package:eDOCS/screens/home/home.controller.dart';
+import 'package:eDOCS/shared/models/document.model.dart';
+import 'package:eDOCS/widgets/cards/document.card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -901,3 +901,4 @@ class _HomeContentState extends State<HomeContent> {
 
   // No custom triangle decoration needed now
 }
+

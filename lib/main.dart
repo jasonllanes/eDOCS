@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:developer' as developer;
-import 'package:eTemplatePad/app/config/bindings.dart';
-import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/screens/auth/login/login.dart';
-import 'package:eTemplatePad/screens/auth/signup/signup.dart';
-import 'package:eTemplatePad/screens/home/home.dart';
-import 'package:eTemplatePad/screens/splash/splash.dart';
+import 'package:eDOCS/app/config/bindings.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
+import 'package:eDOCS/screens/auth/login/login.dart';
+import 'package:eDOCS/screens/auth/signup/signup.dart';
+import 'package:eDOCS/screens/home/home.dart';
+import 'package:eDOCS/screens/splash/splash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';

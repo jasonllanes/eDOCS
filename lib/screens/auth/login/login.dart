@@ -1,8 +1,8 @@
-import 'package:eTemplatePad/app/config/images.config.dart';
-import 'package:eTemplatePad/shared/controllers/auth.controller.dart';
-import 'package:eTemplatePad/widgets/form/form_input.dart';
+import 'package:eDOCS/app/config/images.config.dart';
+import 'package:eDOCS/shared/controllers/auth.controller.dart';
+import 'package:eDOCS/widgets/form/form_input.dart';
 import 'package:flutter/material.dart';
-import 'package:eTemplatePad/app/config/colors.config.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
 import 'package:get/get.dart';
 
 class LogIn extends StatefulWidget {
@@ -286,3 +286,4 @@ class _LogInState extends State<LogIn> {
     );
   }
 }
+

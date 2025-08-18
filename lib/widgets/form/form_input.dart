@@ -1,5 +1,5 @@
-import 'package:eTemplatePad/app/config/colors.config.dart';
-import 'package:eTemplatePad/app/helpers/always_disable_focus_node.dart';
+import 'package:eDOCS/app/config/colors.config.dart';
+import 'package:eDOCS/app/helpers/always_disable_focus_node.dart';
 import 'package:flutter/material.dart';
 
 class FormInput extends StatelessWidget {
@@ -159,3 +159,4 @@ typedef ValidatorCallBack = String? Function(String? value);
 typedef OnSubmitCallBack = void Function(String? value);
 typedef OnTapCallBack = void Function();
 typedef OnChangedCallBack = void Function(String? value);
+

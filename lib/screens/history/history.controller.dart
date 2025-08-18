@@ -1,6 +1,6 @@
 import 'package:get/get.dart';
-import 'package:eTemplatePad/shared/models/document.model.dart';
-import 'package:eTemplatePad/screens/history/history.dart';
+import 'package:eDOCS/shared/models/document.model.dart';
+import 'package:eDOCS/screens/history/history.dart';
 
 class HistoryController extends GetxController {
   // Observable list of history entries
@@ -61,3 +61,4 @@ class HistoryController extends GetxController {
     historyEntries.sort((a, b) => b.timestamp.compareTo(a.timestamp));
   }
 }
+
